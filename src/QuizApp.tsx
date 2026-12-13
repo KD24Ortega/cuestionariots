@@ -107,8 +107,8 @@ export function QuizApp() {
 
   const buildQuizList = (questions: Pregunta[], selectedMode: Mode): Pregunta[] => {
     const base = [...questions];
+    shuffleInPlace(base);
     if (selectedMode === "20" && base.length > 20) {
-      shuffleInPlace(base);
       base.length = 20;
     }
     return base;
