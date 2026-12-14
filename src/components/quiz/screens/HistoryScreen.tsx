@@ -1,17 +1,28 @@
-import type { HistoryStateV2, QuizAttempt, QuizSource } from "../../../lib/quizTypes";
+import { computeAttemptSummary, isAdvancedQuestionSet } from "../../../lib/questions";
+import type { AnyQuestion, HistoryStateV3, QuizAttempt, QuizSource } from "../../../lib/quizTypes";
 
-type Props<Pregunta> = {
-  history: HistoryStateV2<Pregunta>;
+type Props = {
+  history: HistoryStateV3<AnyQuestion>;
   onBack: () => void;
-  onLoadSource: (src: QuizSource<Pregunta>) => void;
+  onLoadSource: (src: QuizSource<AnyQuestion>) => void;
+  onDeleteSource: (sourceId: string) => void;
   onOpenReview: (attemptId: string) => void;
-  onRetake: (attempt: QuizAttempt<Pregunta>) => void;
+  onRetake: (attempt: QuizAttempt<AnyQuestion>) => void;
+  onDeleteAttempt: (attemptId: string) => void;
 };
 
-export function HistoryScreen<Pregunta>({ history, onBack, onLoadSource, onOpenReview, onRetake }: Props<Pregunta>) {
+export function HistoryScreen({
+  history,
+  onBack,
+  onLoadSource,
+  onDeleteSource,
+  onOpenReview,
+  onRetake,
+  onDeleteAttempt
+}: Props) {
   return (
-    <div className="card shadow-sm">
-      <div className="card-body">
+    <div className="card shadow-sm rounded-4">
+      <div className="card-body p-3 p-sm-4">
         <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
           <h2 className="h4 mb-0">Historial</h2>
           <button className="btn btn-outline-secondary" onClick={onBack}>
@@ -19,7 +30,7 @@ export function HistoryScreen<Pregunta>({ history, onBack, onLoadSource, onOpenR
           </button>
         </div>
         <p className="text-body-secondary mb-4">
-          Repite cuestionarios anteriores, revisa tus notas y consulta qué marcaste en cada pregunta.
+          Repite cuestionarios anteriores, revisa tus notas y consulta qué marcaste o escribiste en cada pregunta.
         </p>
 
         <div className="row g-4">
@@ -32,20 +43,41 @@ export function HistoryScreen<Pregunta>({ history, onBack, onLoadSource, onOpenR
                 {Object.values(history.sources)
                   .slice()
                   .sort((a, b) => b.createdAt - a.createdAt)
-                  .map((src) => (
-                    <button
-                      key={src.id}
-                      type="button"
-                      className="list-group-item list-group-item-action d-flex justify-content-between align-items-start"
-                      onClick={() => onLoadSource(src)}
-                    >
-                      <div>
-                        <div className="fw-semibold">{src.fileName}</div>
-                        <div className="small text-body-secondary">Preguntas: {src.preguntas.length}</div>
+                  .map((src) => {
+                    const isAdv = isAdvancedQuestionSet(src.preguntas);
+                    return (
+                      <div key={src.id} className="list-group-item">
+                        <div className="d-flex justify-content-between align-items-start gap-2">
+                          <div className="min-w-0">
+                            <div className="fw-semibold text-break">{src.title ?? src.fileName}</div>
+                            <div className="small text-body-secondary text-break">
+                              {src.fileName} · Preguntas: {src.preguntas.length}
+                            </div>
+                            <span className={`badge mt-1 ${isAdv ? "text-bg-primary" : "text-bg-secondary"}`}>
+                              {isAdv ? "Avanzado" : "Clásico"}
+                            </span>
+                          </div>
+                          <div className="d-flex gap-1 flex-shrink-0">
+                            <button
+                              type="button"
+                              className="btn btn-outline-primary btn-sm"
+                              onClick={() => onLoadSource(src)}
+                            >
+                              Cargar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline-danger btn-sm"
+                              onClick={() => onDeleteSource(src.id)}
+                              title="Eliminar cuestionario guardado"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <span className="badge text-bg-secondary">Cargar</span>
-                    </button>
-                  ))}
+                    );
+                  })}
               </div>
             )}
           </div>
@@ -58,30 +90,44 @@ export function HistoryScreen<Pregunta>({ history, onBack, onLoadSource, onOpenR
               <div className="list-group">
                 {history.attempts.map((att) => {
                   const totalQ = att.preguntas.length;
-                  const correctQ = att.answers.reduce(
-                    (acc, a) => acc + (a.selected !== null && a.selected === a.correct ? 1 : 0),
-                    0
-                  );
-                  const grade = totalQ ? (correctQ / totalQ) * 20 : 0;
+                  const summary = computeAttemptSummary(att.preguntas, att.answers);
                   const date = new Date(att.createdAt).toLocaleString();
+                  const modeLabel = att.mode === "20" ? "20" : att.mode === "custom" ? `${totalQ}` : "Completo";
                   return (
                     <div key={att.id} className="list-group-item">
                       <div className="d-flex flex-wrap gap-2 align-items-start justify-content-between">
-                        <div>
-                          <div className="fw-semibold">{att.fileName}</div>
-                          <div className="small text-body-secondary">
-                            {date} · Modo: {att.mode === "20" ? "20" : "Completo"}
+                        <div className="min-w-0">
+                          <div className="fw-semibold text-break">
+                            {att.fileName}{" "}
+                            <span
+                              className={`badge ms-1 ${
+                                att.profile === "advanced" ? "text-bg-primary" : "text-bg-secondary"
+                              }`}
+                            >
+                              {att.profile === "advanced" ? "Avanzado" : "Clásico"}
+                            </span>
                           </div>
                           <div className="small text-body-secondary">
-                            Correctas: {correctQ}/{totalQ} · Nota: {grade.toFixed(2)}/20
+                            {date} · Modo: {modeLabel}
+                          </div>
+                          <div className="small text-body-secondary">
+                            Correctas: {summary.fullCorrectCount}/{totalQ} · Puntaje: {summary.earnedPoints}/
+                            {summary.maxPoints} · Nota: <b>{summary.notaOver20.toFixed(2)}/20</b>
                           </div>
                         </div>
-                        <div className="d-flex gap-2">
+                        <div className="d-flex flex-wrap gap-2">
                           <button className="btn btn-outline-primary btn-sm" onClick={() => onOpenReview(att.id)}>
                             Ver
                           </button>
                           <button className="btn btn-primary btn-sm" onClick={() => onRetake(att)}>
                             Repetir
+                          </button>
+                          <button
+                            className="btn btn-outline-danger btn-sm"
+                            onClick={() => onDeleteAttempt(att.id)}
+                            title="Eliminar intento"
+                          >
+                            ×
                           </button>
                         </div>
                       </div>

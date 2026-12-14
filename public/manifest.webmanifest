@@ -1,7 +1,7 @@
 {
-  "name": "Quiz PWA",
-  "short_name": "Quiz",
-  "description": "Cuestionario instalable con modo offline",
+  "name": "CuestionarioTS",
+  "short_name": "Cuestionario",
+  "description": "Evaluaciones y cuestionarios offline con selección múltiple, respuesta corta y emparejamiento",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -11,7 +11,7 @@ export default defineConfig(({ command }) => {
       react(),
       VitePWA({
         registerType: "prompt",
-        includeAssets: ["icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png"],
+        includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png"],
         manifest: false, // usaremos public/manifest.webmanifest
         workbox: isDev
           ? {

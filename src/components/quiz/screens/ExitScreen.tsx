@@ -5,8 +5,8 @@ type Props = {
 
 export function ExitScreen({ onTryClose, onBackToMenu }: Props) {
   return (
-    <div className="card shadow-sm">
-      <div className="card-body">
+    <div className="card shadow-sm rounded-4">
+      <div className="card-body p-3 p-sm-4">
         <h2 className="h4 mb-2">Salir</h2>
         <p className="text-body-secondary mb-3">
           Por seguridad, la mayoría de navegadores no permiten cerrar una pestaña/app desde código.
@@ -15,7 +15,7 @@ export function ExitScreen({ onTryClose, onBackToMenu }: Props) {
           Si no se cerró automáticamente: cierra la pestaña manualmente (PC) o desliza/ciérrala desde el gestor de apps
           (móvil / PWA instalada).
         </div>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
           <button className="btn btn-primary" onClick={onTryClose}>
             Intentar cerrar
           </button>
